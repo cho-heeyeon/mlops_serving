@@ -26,7 +26,7 @@ jobs:
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/equipment-anomaly-app:latest
 
-            deploy:
+           deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
 
