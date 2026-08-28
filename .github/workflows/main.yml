@@ -25,3 +25,34 @@ jobs:
           file: ./Dockerfile
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/equipment-anomaly-app:latest
+
+            deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to GCP VM via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.GCP_VM_HOST }}
+          username: ${{ secrets.GCP_VM_USERNAME }}
+          key: ${{ secrets.GCP_SSH_KEY }}
+          port: 22
+          script: |
+            echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+
+            docker pull ${{ secrets.DOCKERHUB_USERNAME }}/equipment-anomaly-app:latest
+
+            docker stop equipment-app || true
+            docker rm equipment-app || true
+
+            docker run -d \
+              --name equipment-app \
+              -p 8000:8000 \
+              ${{ secrets.DOCKERHUB_USERNAME }}/equipment-anomaly-app:latest
+
+            sleep 5
+
+            curl --fail http://localhost:8000/health
+
+            docker image prune -f
